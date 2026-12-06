@@ -58,11 +58,22 @@ public class MainActivity extends AppCompatActivity {
         webView.setBackgroundColor(Color.parseColor("#000000"));
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
 
+        // Keep the page clear of the notch and the gesture bar. The system bars are
+        // hidden, so their insets are reported as 0 by getInsets(); the ignoring-
+        // visibility variant still returns the real notch / status bar height.
         ViewCompat.setOnApplyWindowInsetsListener(webView, new OnApplyWindowInsetsListener() {
             @Override
             public WindowInsetsCompat onApplyWindowInsets(View view, WindowInsetsCompat insets) {
-                Insets cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout());
-                view.setPadding(cutout.left, cutout.top, cutout.right, cutout.bottom);
+                Insets bars = insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.systemBars());
+                Insets cutout = insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.displayCutout());
+                int top = Math.max(bars.top, cutout.top);
+                int bottom = Math.max(bars.bottom, cutout.bottom);
+                int left = Math.max(bars.left, cutout.left);
+                int right = Math.max(bars.right, cutout.right);
+                if (view.getPaddingTop() != top || view.getPaddingBottom() != bottom
+                        || view.getPaddingLeft() != left || view.getPaddingRight() != right) {
+                    view.setPadding(left, top, right, bottom);
+                }
                 return insets;
             }
         });
@@ -82,6 +93,7 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 progressBar.setVisibility(View.GONE);
+                ViewCompat.requestApplyInsets(view);
             }
 
             @Override
@@ -117,7 +129,10 @@ public class MainActivity extends AppCompatActivity {
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (hasFocus) enterFullscreen();
+        if (hasFocus) {
+            enterFullscreen();
+            ViewCompat.requestApplyInsets(webView);
+        }
     }
 
     @Override

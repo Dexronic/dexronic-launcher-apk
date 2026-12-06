@@ -37,6 +37,7 @@
           ]
         }
       ],
+      "icon": "build/icon.png",
       "artifactName": "dexronic-launcher.${ext}"
     }
   }

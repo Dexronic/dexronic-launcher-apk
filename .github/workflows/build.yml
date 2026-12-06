@@ -5,6 +5,11 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+# One rolling release carries every launcher download; both build workflows
+# upload into it, so serialize them instead of racing on the same assets.
+concurrency:
+  group: launcher-release
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -30,9 +35,10 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: build-${{ github.run_number }}
-          name: Dexronic Launcher build ${{ github.run_number }}
-          body: Android launcher package built from the DexronicGames PWA.
+          tag_name: launcher-latest
+          name: Dexronic Launcher (latest)
+          make_latest: true
+          body: DexronicGames launcher downloads — Android package and Windows app.
           files: dexronic-launcher.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

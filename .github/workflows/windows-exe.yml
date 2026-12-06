@@ -1,0 +1,53 @@
+name: Build Windows Launcher
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'windows/**'
+      - '.github/workflows/windows-exe.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+# One rolling release carries every launcher download; both build workflows
+# upload into it, so serialize them instead of racing on the same assets.
+concurrency:
+  group: launcher-release
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install dependencies
+        working-directory: windows
+        run: npm install --no-audit --no-fund
+      - name: App icon
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path windows/build | Out-Null
+          Invoke-WebRequest -Uri "https://base44.app/api/apps/6b11b22dfa5b93c32f1e2ac3/files/mp/public/6b11b22dfa5b93c32f1e2ac3/3b08aff0af77e58d5703fa9b10e8518a_dexronic-logo.png" -OutFile windows/build/icon.png
+      - name: Build portable exe
+        working-directory: windows
+        shell: pwsh
+        run: |
+          if (Test-Path build/icon.png) {
+            npx electron-builder --win portable --publish never -c.win.icon=build/icon.png
+          } else {
+            npx electron-builder --win portable --publish never
+          }
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: launcher-latest
+          name: Dexronic Launcher (latest)
+          make_latest: true
+          body: DexronicGames launcher downloads — Android package and Windows app.
+          files: windows/dist/dexronic-launcher.exe
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

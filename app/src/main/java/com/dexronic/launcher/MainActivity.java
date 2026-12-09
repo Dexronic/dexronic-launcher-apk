@@ -24,7 +24,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 public class MainActivity extends AppCompatActivity {
-    private static final String HOME_URL = "https://dexronic-play-hub.base44.app/launcher";
+    private static final String HOME_URL = "https://dexronicgames.base44.app/launcher";
     private WebView webView;
     private ProgressBar progressBar;
     private TextView errorText;

@@ -1,7 +1,7 @@
 const { app, BrowserWindow, shell } = require("electron");
 
-const LAUNCHER_URL = "https://dexronic-play-hub.base44.app/launcher";
-const LAUNCHER_ORIGIN = "https://dexronic-play-hub.base44.app";
+const LAUNCHER_URL = "https://dexronicgames.base44.app/launcher";
+const LAUNCHER_ORIGIN = "https://dexronicgames.base44.app";
 
 const OFFLINE_HTML =
   "<!doctype html><html><head><meta charset='utf-8'><title>Dexronic Launcher</title>" +

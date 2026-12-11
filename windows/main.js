@@ -1,7 +1,12 @@
 const { app, BrowserWindow, shell } = require("electron");
 
-const LAUNCHER_URL = "https://dexronicgames.base44.app/launcher";
-const LAUNCHER_ORIGIN = "https://dexronicgames.base44.app";
+const LAUNCHER_URL = "https://dexronicgames.com/launcher";
+const LAUNCHER_ORIGINS = [
+  "https://dexronicgames.com",
+  "https://www.dexronicgames.com",
+  "https://dexronicgames.base44.app",
+];
+const isLauncherUrl = (url) => LAUNCHER_ORIGINS.some((origin) => url.startsWith(origin));
 
 const OFFLINE_HTML =
   "<!doctype html><html><head><meta charset='utf-8'><title>Dexronic Launcher</title>" +
@@ -34,7 +39,7 @@ function openLauncher() {
     return { action: "deny" };
   });
   mainWindow.webContents.on("will-navigate", (event, url) => {
-    if (!url.startsWith(LAUNCHER_ORIGIN)) {
+    if (!isLauncherUrl(url)) {
       event.preventDefault();
       if (/^https?:/i.test(url)) shell.openExternal(url);
     }

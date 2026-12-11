@@ -24,7 +24,15 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 public class MainActivity extends AppCompatActivity {
-    private static final String HOME_URL = "https://dexronicgames.base44.app/launcher";
+    private static final String HOME_URL = "https://dexronicgames.com/launcher";
+
+    // Every address the store answers on. Navigating inside these stays in the
+    // app; anything else opens in the phone's own browser.
+    private static final String[] OWN_HOSTS = {
+            "dexronicgames.com",
+            "www.dexronicgames.com",
+            "base44.app"
+    };
     private WebView webView;
     private ProgressBar progressBar;
     private TextView errorText;
@@ -83,7 +91,7 @@ public class MainActivity extends AppCompatActivity {
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 String host = uri.getHost() == null ? "" : uri.getHost();
-                if (host.endsWith("base44.app")) return false;
+                if (isOwnHost(host)) return false;
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW, uri));
                 } catch (Exception ignored) { }
@@ -107,6 +115,14 @@ public class MainActivity extends AppCompatActivity {
         });
 
         webView.loadUrl(HOME_URL);
+    }
+
+    private static boolean isOwnHost(String host) {
+        if (host == null || host.isEmpty()) return false;
+        for (String own : OWN_HOSTS) {
+            if (host.equals(own) || host.endsWith("." + own)) return true;
+        }
+        return false;
     }
 
     private void enterFullscreen() {

@@ -6,12 +6,10 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Message;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
-import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -33,23 +31,7 @@ public class MainActivity extends AppCompatActivity {
     private static final String[] OWN_HOSTS = {
             "dexronicgames.com",
             "www.dexronicgames.com",
-            "base44.app",
-            "base44.com"
-    };
-
-    // Sign-in providers. A provider refuses a flow that continues in a different
-    // browser tab, so these addresses must stay inside this WebView: the session
-    // the provider sets is then the session the launcher is signed in with.
-    // Sending them to the phone's browser is what used to break Google sign-in.
-    private static final String[] AUTH_HOSTS = {
-            "accounts.google.com",
-            "google.com",
-            "googleusercontent.com",
-            "gstatic.com",
-            "facebook.com",
-            "microsoftonline.com",
-            "live.com",
-            "apple.com"
+            "base44.app"
     };
 
     private WebView webView;
@@ -76,11 +58,10 @@ public class MainActivity extends AppCompatActivity {
         ws.setLoadWithOverviewMode(true);
         ws.setSupportZoom(false);
         ws.setMediaPlaybackRequiresUserGesture(false);
-        ws.setJavaScriptCanOpenWindowsAutomatically(true);
-        ws.setSupportMultipleWindows(true);
-        // A normal Chrome agent: Google refuses its sign-in page inside a WebView
-        // that identifies itself as one.
-        ws.setUserAgentString("Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36");
+        // A normal Chrome agent plus this app's marker. Sign-in providers open in
+        // the phone's browser (where the account is already signed in), and the
+        // marker is how the site knows to hand the finished session back here.
+        ws.setUserAgentString("Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36 DexronicLauncher/1.5");
 
         CookieManager cookies = CookieManager.getInstance();
         cookies.setAcceptCookie(true);
@@ -109,24 +90,12 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        // Sign-in windows opened by the page (Google and the other providers use
-        // one) run in this same WebView, so the sign-in finishes where it started.
-        webView.setWebChromeClient(new WebChromeClient() {
-            @Override
-            public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, Message resultMsg) {
-                WebView.WebViewTransport transport = (WebView.WebViewTransport) resultMsg.obj;
-                transport.setWebView(view);
-                resultMsg.sendToTarget();
-                return true;
-            }
-        });
-
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 String host = uri.getHost() == null ? "" : uri.getHost();
-                if (isOwnHost(host) || isAuthHost(host)) return false;
+                if (isOwnHost(host)) return false;
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW, uri));
                 } catch (Exception ignored) { }
@@ -156,20 +125,27 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        webView.loadUrl(HOME_URL);
+        Uri start = getIntent() == null ? null : getIntent().getData();
+        if (start != null && "auth".equals(start.getHost())) {
+            handleIntent(getIntent());
+        } else {
+            webView.loadUrl(HOME_URL);
+        }
+    }
+
+    // The phone's browser finishes the sign-in and returns the session through
+    // dexroniclauncher://auth?token=… — loaded here so the app is signed in.
+    private void handleIntent(Intent intent) {
+        Uri data = intent == null ? null : intent.getData();
+        String session = data == null ? null : data.getQueryParameter("token");
+        if (session == null || session.isEmpty()) return;
+        errorText.setVisibility(View.GONE);
+        webView.loadUrl("https://dexronicgames.com/launcher?access_token=" + Uri.encode(session));
     }
 
     private static boolean isOwnHost(String host) {
-        return matches(host, OWN_HOSTS);
-    }
-
-    private static boolean isAuthHost(String host) {
-        return matches(host, AUTH_HOSTS);
-    }
-
-    private static boolean matches(String host, String[] list) {
         if (host == null || host.isEmpty()) return false;
-        for (String domain : list) {
+        for (String domain : OWN_HOSTS) {
             if (host.equals(domain) || host.endsWith("." + domain)) return true;
         }
         return false;
@@ -199,6 +175,13 @@ public class MainActivity extends AppCompatActivity {
             enterFullscreen();
             ViewCompat.requestApplyInsets(webView);
         }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleIntent(intent);
     }
 
     @Override

@@ -24,9 +24,9 @@ jobs:
       - name: Install dependencies
         working-directory: windows
         run: npm install --no-audit --no-fund
-      - name: Build portable exe
+      - name: Build the installer
         working-directory: windows
-        run: npx electron-builder --win portable --publish never
+        run: npx electron-builder --win nsis --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       - name: Publish release
@@ -35,7 +35,7 @@ jobs:
           tag_name: launcher-latest
           name: Dexronic Launcher (latest)
           make_latest: true
-          body: DexronicGames launcher downloads — Android package and Windows app.
-          files: windows/dist/dexronic-launcher.exe
+          body: DexronicGames launcher downloads — Android package and Windows installer.
+          files: windows/dist/dexronic-launcher-setup.exe
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

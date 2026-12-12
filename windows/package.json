@@ -1,6 +1,6 @@
 {
   "name": "dexronic-launcher",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "DexronicGames launcher for Windows",
   "main": "main.js",
   "author": {
@@ -10,7 +10,7 @@
   "private": true,
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win portable --publish never"
+    "dist": "electron-builder --win nsis --publish never"
   },
   "devDependencies": {
     "electron": "^33.2.0",
@@ -18,7 +18,7 @@
   },
   "build": {
     "appId": "app.dexronic.launcher",
-    "productName": "Dexronic Launcher",
+    "productName": "DexronicGames Launcher",
     "copyright": "DexronicGames",
     "directories": {
       "output": "dist",
@@ -26,19 +26,31 @@
     },
     "files": [
       "main.js",
-      "package.json"
+      "preload.js",
+      "splash.html",
+      "package.json",
+      "build/splash-logo.png"
     ],
     "win": {
       "target": [
         {
-          "target": "portable",
+          "target": "nsis",
           "arch": [
             "x64"
           ]
         }
       ],
-      "icon": "build/icon.png",
-      "artifactName": "dexronic-launcher.${ext}"
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "DexronicGames",
+      "runAfterFinish": true,
+      "artifactName": "dexronic-launcher-setup.${ext}"
     }
   }
 }

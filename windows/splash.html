@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>DexronicGames</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+      }
+      body {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        background: #0e0f14;
+        color: #eef0f7;
+        font-family: "Segoe UI", system-ui, sans-serif;
+        overflow: hidden;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      .glow {
+        position: absolute;
+        width: 560px;
+        height: 560px;
+        border-radius: 999px;
+        background: radial-gradient(circle, rgba(124, 92, 255, 0.2), transparent 68%);
+      }
+      img {
+        position: relative;
+        width: 128px;
+        height: 128px;
+        object-fit: contain;
+        filter: drop-shadow(0 0 64px rgba(124, 92, 255, 0.5));
+        animation: pop 600ms ease-out both;
+      }
+      .name {
+        position: relative;
+        margin: 0;
+        font-size: 26px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+      .note {
+        position: relative;
+        margin: -8px 0 0;
+        font-size: 13px;
+        color: #9a9cac;
+      }
+      .bar {
+        position: relative;
+        width: 190px;
+        height: 3px;
+        border-radius: 999px;
+        background: #23262f;
+        overflow: hidden;
+      }
+      .bar span {
+        display: block;
+        height: 100%;
+        width: 42%;
+        border-radius: 999px;
+        background: #7c5cff;
+        animation: slide 1.3s ease-in-out infinite;
+      }
+      @keyframes pop {
+        from {
+          opacity: 0;
+          transform: scale(0.88);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+      @keyframes slide {
+        0% {
+          transform: translateX(-110%);
+        }
+        100% {
+          transform: translateX(260%);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="glow"></div>
+    <img src="build/splash-logo.png" alt="" />
+    <p class="name">DexronicGames</p>
+    <p class="note">Starting your launcher…</p>
+    <div class="bar"><span></span></div>
+  </body>
+</html>

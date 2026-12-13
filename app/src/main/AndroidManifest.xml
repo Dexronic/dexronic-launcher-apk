@@ -29,6 +29,14 @@
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="dexroniclauncher" android:host="auth"/>
             </intent-filter>
+            <!-- A game's sign-in approval comes straight into the app, so the
+                 player approves where they are already signed in. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="dexroniclauncher" android:host="link"/>
+            </intent-filter>
         </activity>
     </application>
 </manifest>

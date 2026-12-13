@@ -126,7 +126,7 @@ public class MainActivity extends AppCompatActivity {
         });
 
         Uri start = getIntent() == null ? null : getIntent().getData();
-        if (start != null && "auth".equals(start.getHost())) {
+        if (start != null && ("auth".equals(start.getHost()) || "link".equals(start.getHost()))) {
             handleIntent(getIntent());
         } else {
             webView.loadUrl(HOME_URL);
@@ -137,6 +137,15 @@ public class MainActivity extends AppCompatActivity {
     // dexroniclauncher://auth?token=… — loaded here so the app is signed in.
     private void handleIntent(Intent intent) {
         Uri data = intent == null ? null : intent.getData();
+        // A game asked the player to approve its sign-in: open the approve
+        // screen in the app, where the account is already signed in.
+        if (data != null && "link".equals(data.getHost())) {
+            String code = data.getQueryParameter("code");
+            errorText.setVisibility(View.GONE);
+            webView.loadUrl("https://dexronicgames.com/link"
+                    + (code == null || code.isEmpty() ? "" : "?code=" + Uri.encode(code)));
+            return;
+        }
         String session = data == null ? null : data.getQueryParameter("token");
         if (session == null || session.isEmpty()) return;
         errorText.setVisibility(View.GONE);

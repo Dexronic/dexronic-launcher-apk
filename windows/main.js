@@ -30,11 +30,20 @@ const OFFLINE_HTML =
   "<p style='color:#9B9DB0'>Check your internet connection, then try again.</p>" +
   "<a href='" + LAUNCHER_URL + "'>Retry</a></main></body></html>";
 
+// The size the launcher page's own "small window" control restores to.
+const COMPACT_BOUNDS = { width: 1280, height: 820 };
+
 let mainWindow = null;
 let splashWindow = null;
 let splashTimer = null;
 
 app.setName(APP_NAME);
+
+// What the launcher page's own window controls need to draw themselves.
+const windowStateOf = (win) => ({
+  fullscreen: Boolean(win && !win.isDestroyed() && win.isFullScreen()),
+  maximized: Boolean(win && !win.isDestroyed() && win.isMaximized()),
+});
 
 function closeSplash() {
   if (splashTimer) {
@@ -90,6 +99,18 @@ function openLauncher() {
   });
 
   mainWindow.setMenuBarVisibility(false);
+
+  // The launcher page draws its own window controls, so it is told whenever the
+  // window changes shape (F11, its small-window control, the taskbar).
+  const pushWindowState = () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    mainWindow.webContents.send("dexronic:window-state", windowStateOf(mainWindow));
+  };
+  mainWindow.on("enter-full-screen", pushWindowState);
+  mainWindow.on("leave-full-screen", pushWindowState);
+  mainWindow.on("maximize", pushWindowState);
+  mainWindow.on("unmaximize", pushWindowState);
+  mainWindow.webContents.on("did-finish-load", pushWindowState);
 
   // The splash stays up until the launcher has painted its first page.
   mainWindow.webContents.on("did-finish-load", showLauncher);
@@ -164,6 +185,36 @@ ipcMain.handle("dexronic:exit-game", (event) => {
     return true;
   }
   win.close();
+  return true;
+});
+
+// The launcher page's own window controls: a small window, fullscreen, and
+// leaving the launcher altogether.
+ipcMain.handle("dexronic:window-state", (event) =>
+  windowStateOf(BrowserWindow.fromWebContents(event.sender)),
+);
+
+ipcMain.handle("dexronic:window-fullscreen", (event, value) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (!win || win.isDestroyed()) return windowStateOf(null);
+  win.setFullScreen(typeof value === "boolean" ? value : !win.isFullScreen());
+  return windowStateOf(win);
+});
+
+ipcMain.handle("dexronic:window-compact", (event) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (!win || win.isDestroyed()) return windowStateOf(null);
+  if (win.isFullScreen()) win.setFullScreen(false);
+  if (win.isMaximized()) win.unmaximize();
+  win.setSize(COMPACT_BOUNDS.width, COMPACT_BOUNDS.height);
+  win.center();
+  win.show();
+  win.focus();
+  return windowStateOf(win);
+});
+
+ipcMain.handle("dexronic:quit", () => {
+  app.quit();
   return true;
 });
 

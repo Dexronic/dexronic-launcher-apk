@@ -8,4 +8,14 @@ contextBridge.exposeInMainWorld("dexronicLauncher", {
   setStartWithWindows: (enabled) => ipcRenderer.invoke("dexronic:startup-set", Boolean(enabled)),
   // The game window's Exit button asks the launcher to close it.
   exitGame: () => ipcRenderer.invoke("dexronic:exit-game"),
+  // Window controls drawn by the launcher page itself.
+  getWindowState: () => ipcRenderer.invoke("dexronic:window-state"),
+  setFullscreen: (enabled) => ipcRenderer.invoke("dexronic:window-fullscreen", Boolean(enabled)),
+  compactWindow: () => ipcRenderer.invoke("dexronic:window-compact"),
+  quit: () => ipcRenderer.invoke("dexronic:quit"),
+  onWindowState: (handler) => {
+    const listener = (_event, state) => handler(state);
+    ipcRenderer.on("dexronic:window-state", listener);
+    return () => ipcRenderer.removeListener("dexronic:window-state", listener);
+  },
 });

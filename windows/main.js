@@ -10,6 +10,18 @@ const LAUNCHER_ORIGINS = [
 ];
 const isLauncherUrl = (url) => LAUNCHER_ORIGINS.some((origin) => url.startsWith(origin));
 
+// A game launch carries the signed ticket and the surface it was started from;
+// that is how a game window is told apart from an ordinary link.
+const isGameLaunch = (url) => {
+  try {
+    const target = new URL(url);
+    if (target.protocol !== "https:" && target.protocol !== "http:") return false;
+    return target.searchParams.has("dxn_ticket") || target.searchParams.has("dxn_surface");
+  } catch (error) {
+    return false;
+  }
+};
+
 const OFFLINE_HTML =
   "<!doctype html><html><head><meta charset='utf-8'><title>DexronicGames Launcher</title>" +
   "<style>html,body{height:100%;margin:0;background:#0E0F14;color:#EDEBF7;font-family:system-ui,sans-serif;display:grid;place-items:center}" +
@@ -86,10 +98,19 @@ function openLauncher() {
     if (mainWindow) mainWindow.show();
   });
 
-  // Anything outside the store (builds, studio sites) opens in the browser.
+  // A game gets a window of its own, so closing it puts the player back on the
+  // launcher. Anything else (a link in the store, a studio site) still opens in
+  // the browser.
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (isGameLaunch(url)) return { action: "allow" };
     if (/^https?:/i.test(url)) shell.openExternal(url);
     return { action: "deny" };
+  });
+  // Closing the game window brings the launcher forward again.
+  mainWindow.webContents.on("did-create-window", (window) => {
+    window.on("closed", () => {
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.focus();
+    });
   });
   mainWindow.webContents.on("will-navigate", (event, url) => {
     if (!isLauncherUrl(url)) {
@@ -129,6 +150,21 @@ ipcMain.handle("dexronic:startup-get", () =>
 ipcMain.handle("dexronic:startup-set", (event, enabled) => {
   app.setLoginItemSettings({ openAtLogin: Boolean(enabled), ...loginItem });
   return Boolean(app.getLoginItemSettings(loginItem).openAtLogin);
+});
+
+// The Exit button inside a game asks the launcher to take the player back: a
+// game in its own window is closed, and a game that replaced the launcher page
+// brings the launcher back up.
+ipcMain.handle("dexronic:exit-game", (event) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (!win || win.isDestroyed()) return false;
+  if (win === mainWindow) {
+    mainWindow.loadURL(LAUNCHER_URL).catch(() => {});
+    mainWindow.focus();
+    return true;
+  }
+  win.close();
+  return true;
 });
 
 if (!app.requestSingleInstanceLock()) {
